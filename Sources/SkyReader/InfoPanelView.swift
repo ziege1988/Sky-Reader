@@ -55,7 +55,12 @@ enum InfoPanelRenderer {
         let bw = 13 * u, bdx = 5.4 * u, bdy = -4.6 * u            // Balkenbreite und -tiefe
         let hmax = 60 * u
         let rows = d.grid.count, cols = InfoPanelBuilder.spectralClasses.count
-        let vmax = CGFloat(max(1, d.grid.flatMap { $0 }.max() ?? 1))
+        // Höhe = Anteil der Farbe innerhalb ihrer Helligkeitsreihe (die schwachen Sterne sind sonst um ein Vielfaches häufiger)
+        let shares: [[CGFloat]] = d.grid.map { row in
+            let sum = CGFloat(max(1, row.reduce(0, +)))
+            return row.map { CGFloat($0) / sum }
+        }
+        let vmax = max(0.01, shares.flatMap { $0 }.max() ?? 1)
         // Bodenraster
         ctx.setStrokeColor(NSColor(Theme.divider).cgColor); ctx.setLineWidth(max(0.6, 0.8 * u))
         for r in 0...rows {
@@ -70,8 +75,7 @@ enum InfoPanelRenderer {
         // Balken: hintere Reihen zuerst (Zeile 0 = hell = vorne)
         for r in stride(from: rows - 1, through: 0, by: -1) {
             for c in 0..<cols {
-                let v = CGFloat(d.grid[r][c])
-                let h = hmax * v / vmax
+                let h = hmax * shares[r][c] / vmax
                 let bx = ox + CGFloat(c) * cx + CGFloat(r) * dzx, by = oy + CGFloat(r) * dzy - 3 * u
                 let dim: CGFloat = [1.0, 0.86, 0.74][min(r, 2)]
                 let col = classColors[c]
@@ -91,7 +95,8 @@ enum InfoPanelRenderer {
         textCentered("blau", x: ox + bw / 2, y: oy + 13 * u, size: 7.6 * u, weight: .regular, color: Theme.textSecondary, ctx: ctx)
         textCentered("rot", x: ox + CGFloat(cols - 1) * cx + bw / 2, y: oy + 13 * u, size: 7.6 * u, weight: .regular, color: Theme.textSecondary, ctx: ctx)
         for (r, label) in d.rowLabels.enumerated() {
-            text(label, at: CGPoint(x: ox + CGFloat(cols) * cx + CGFloat(r) * dzx - 3 * u, y: oy + CGFloat(r) * dzy - 9 * u),
+            let n = r < d.grid.count ? d.grid[r].reduce(0, +) : 0
+            text("\(label) (\(n))", at: CGPoint(x: ox + CGFloat(cols) * cx + CGFloat(r) * dzx - 3 * u, y: oy + CGFloat(r) * dzy - 9 * u),
                  size: 8.5 * u, weight: .regular, color: Theme.textSecondary, ctx: ctx)
         }
         text("Farben: Tycho-2 (B−V) · rund 90 % aller Sterne verschmelzen Wasserstoff", at: CGPoint(x: rect.minX + 13 * u, y: rect.maxY - 15 * u),
