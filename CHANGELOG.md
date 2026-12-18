@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.10.1
+- Infotafel: Texte gekürzt (wurden abgeschnitten), Tafel deckender, Verschiebe-Griff erscheint nicht mehr im Export.
+
 ## 1.10.0
 - **Infotafel im Analysebild** (Schalter in der unteren Leiste, Sky Reader erkennt automatisch die Bildart):
   - **Himmelsaufnahmen – Sternpopulation:** 3D-Balkendiagramm der Katalogsterne im Bildfeld, nach Farbe bzw. Spektralklasse (O/B bis M) und Helligkeit (bis 6 mag, 6–8 mag, ab 8 mag); Balkenhöhe = Anteil innerhalb der Helligkeitsstufe, Sternanzahl je Stufe in Klammern. Die Farben stammen aus dem gemessenen Farbindex B−V des Tycho-2-Katalogs, nicht aus dem Foto.

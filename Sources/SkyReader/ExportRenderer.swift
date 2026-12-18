@@ -78,7 +78,7 @@ enum ExportRenderer {
             let u = (L.imageRect.width * 0.26) / base.width
             let sz = CGSize(width: base.width * u, height: base.height * u)
             let f = InfoPanelRenderer.frame(corner: corner, size: sz, in: L.imageRect, margin: L.imageRect.width * 0.012)
-            InfoPanelRenderer.draw(info, in: ctx, rect: f, pointsPerImagePixel: k)
+            InfoPanelRenderer.draw(info, in: ctx, rect: f, pointsPerImagePixel: k, showGrip: false)
             panelBottomRight = corner == 3
         }
         if options.showDescription {

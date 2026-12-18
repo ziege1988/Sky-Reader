@@ -18,20 +18,22 @@ enum InfoPanelRenderer {
     }
 
     /// - pointsPerImagePixel: Zielpunkte je Pixel des Originalbilds (für den Mondmaßstab)
-    static func draw(_ data: InfoPanelData, in ctx: CGContext, rect: CGRect, pointsPerImagePixel: CGFloat) {
+    static func draw(_ data: InfoPanelData, in ctx: CGContext, rect: CGRect, pointsPerImagePixel: CGFloat, showGrip: Bool = true) {
         let u = rect.width / baseSize(data.kind).width
         // Hintergrund im Stil der App
         let bg = CGPath(roundedRect: rect.insetBy(dx: 1, dy: 1), cornerWidth: 12 * u, cornerHeight: 12 * u, transform: nil)
         ctx.saveGState()
-        ctx.addPath(bg); ctx.setFillColor(NSColor(Theme.panel).withAlphaComponent(0.9).cgColor); ctx.fillPath()
+        ctx.addPath(bg); ctx.setFillColor(NSColor(Theme.panel).withAlphaComponent(0.96).cgColor); ctx.fillPath()
         ctx.addPath(bg); ctx.setStrokeColor(NSColor(Theme.divider).cgColor); ctx.setLineWidth(max(1, 1.5 * u)); ctx.strokePath()
         ctx.restoreGState()
         let title = data.kind == .starPopulation ? "Sternpopulation" : "Größenvergleich"
         text(title, at: CGPoint(x: rect.minX + 13 * u, y: rect.minY + 9 * u), size: 13 * u, weight: .semibold, color: Theme.textPrimary, ctx: ctx)
-        // Griff zum Verschieben
-        let gx = rect.maxX - 22 * u, gy = rect.minY + 12 * u
-        ctx.setFillColor(NSColor(Theme.textSecondary).cgColor)
-        for i in 0..<3 { for j in 0..<2 { ctx.fillEllipse(in: CGRect(x: gx + CGFloat(j) * 5.5 * u, y: gy + CGFloat(i) * 4.6 * u, width: 2.4 * u, height: 2.4 * u)) } }
+        // Griff zum Verschieben (nur in der App, nicht im Export)
+        if showGrip {
+            let gx = rect.maxX - 22 * u, gy = rect.minY + 12 * u
+            ctx.setFillColor(NSColor(Theme.textSecondary).cgColor)
+            for i in 0..<3 { for j in 0..<2 { ctx.fillEllipse(in: CGRect(x: gx + CGFloat(j) * 5.5 * u, y: gy + CGFloat(i) * 4.6 * u, width: 2.4 * u, height: 2.4 * u)) } }
+        }
         switch data.kind {
         case .starPopulation: drawStars(data, ctx: ctx, rect: rect, u: u)
         case .moonScale: drawMoonScale(data, ctx: ctx, rect: rect, u: u, pointsPerImagePixel: pointsPerImagePixel)
@@ -47,7 +49,8 @@ enum InfoPanelRenderer {
     ]
 
     static func drawStars(_ d: InfoPanelData, ctx: CGContext, rect: CGRect, u: CGFloat) {
-        let sub = "\(d.subtitle) · \(d.starCount) Katalogsterne im Bildfeld"
+        let nf = NumberFormatter(); nf.locale = Locale(identifier: "de_DE"); nf.numberStyle = .decimal
+        let sub = "\(d.subtitle) · \(nf.string(from: NSNumber(value: d.starCount)) ?? "\(d.starCount)") Sterne"
         text(sub, at: CGPoint(x: rect.minX + 13 * u, y: rect.minY + 27 * u), size: 9.2 * u, weight: .regular,
              color: Theme.textSecondary, ctx: ctx, maxWidth: rect.width - 40 * u)
         let ox = rect.minX + 18 * u, oy = rect.maxY - 40 * u      // vordere linke Bodenecke
@@ -99,7 +102,7 @@ enum InfoPanelRenderer {
             text("\(label) (\(n))", at: CGPoint(x: ox + CGFloat(cols) * cx + CGFloat(r) * dzx - 3 * u, y: oy + CGFloat(r) * dzy - 9 * u),
                  size: 8.5 * u, weight: .regular, color: Theme.textSecondary, ctx: ctx)
         }
-        text("Farben: Tycho-2 (B−V) · rund 90 % aller Sterne verschmelzen Wasserstoff", at: CGPoint(x: rect.minX + 13 * u, y: rect.maxY - 15 * u),
+        text("Farben: Tycho-2 (B−V) · ca. 90 % Wasserstofffusion", at: CGPoint(x: rect.minX + 13 * u, y: rect.maxY - 15 * u),
              size: 8 * u, weight: .regular, color: Theme.textSecondary, ctx: ctx, maxWidth: rect.width - 26 * u)
     }
 
