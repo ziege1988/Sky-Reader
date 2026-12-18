@@ -159,7 +159,7 @@ def load_hyg(data):
         dec = fnum(row["dec"])
         if mag is None or ra is None or dec is None:
             continue
-        stars.append((ra * 15.0, dec, mag))
+        stars.append((ra * 15.0, dec, mag, fnum(row.get("ci"))))
         if row.get("proper") and mag < 3.5:
             named.append({"name": row["proper"], "ra": round(ra * 15.0, 5),
                           "dec": round(dec, 5), "mag": mag})
@@ -199,7 +199,8 @@ def load_tycho(cache, source_dir, maxmag):
             else:
                 continue
             if mag <= maxmag:
-                stars.append((ra, dec, mag))
+                bv = 0.85 * (bt - vt) if (bt is not None and vt is not None) else None
+                stars.append((ra, dec, mag, bv))
         log(f"Tycho-2 Teil {i:02d}: gesamt {len(stars)}")
     if ok:
         return stars
@@ -220,7 +221,7 @@ def load_tycho(cache, source_dir, maxmag):
             continue
         mag = vt - 0.090 * (bt - vt) if bt is not None else vt
         if mag <= maxmag:
-            stars.append((ra, dec, mag))
+            stars.append((ra, dec, mag, 0.85 * (bt - vt) if bt is not None else None))
     log(f"Tycho-2 (TAP): {len(stars)} Sterne")
     return stars
 
@@ -231,11 +232,11 @@ def merge_stars(tycho, hyg, maxmag):
     # HYG-Sterne nur ergaenzen, wenn kein Tycho-Stern innerhalb 30" liegt (helle Sterne fehlen in Tycho-2 teils)
     grid = {}
     cell = 0.05
-    for (ra, dec, mag) in tycho:
+    for (ra, dec, mag, _bv) in tycho:
         grid.setdefault((int(dec / cell), int(ra / cell)), []).append((ra, dec))
     added = 0
     out = list(tycho)
-    for (ra, dec, mag) in hyg:
+    for (ra, dec, mag, bv) in hyg:
         if mag > 8.0:
             continue
         key = (int(dec / cell), int(ra / cell))
@@ -247,7 +248,7 @@ def merge_stars(tycho, hyg, maxmag):
                         found = True
                         break
         if not found:
-            out.append((ra, dec, mag))
+            out.append((ra, dec, mag, bv))
             added += 1
     log(f"Merge: {added} helle HYG-Sterne ergaenzt")
     out.sort(key=lambda s: s[1])
@@ -258,9 +259,26 @@ def write_stars(path, stars):
     with open(path, "wb") as f:
         f.write(b"SRST")
         f.write(struct.pack("<II", 1, len(stars)))
-        for (ra, dec, mag) in stars:
+        for s in stars:
+            ra, dec, mag = s[0], s[1], s[2]
             f.write(struct.pack("<ffh", ra % 360.0, dec, int(round(max(-30.0, min(30.0, mag)) * 1000))))
     log(f"stars.bin: {len(stars)} Sterne, {os.path.getsize(path) / 1e6:.1f} MB")
+    # Farbindex B−V je Stern (gleiche Reihenfolge), Int8 in Einheiten von 0,02 mag; 127 = unbekannt
+    cpath = os.path.join(os.path.dirname(path), "star_colors.bin")
+    known = 0
+    with open(cpath, "wb") as f:
+        f.write(b"SRSC")
+        f.write(struct.pack("<II", 1, len(stars)))
+        buf = bytearray(len(stars))
+        for i, s in enumerate(stars):
+            bv = s[3] if len(s) > 3 else None
+            if bv is None or bv != bv:
+                buf[i] = 127
+            else:
+                buf[i] = max(-126, min(126, int(round(bv / 0.02)))) & 0xFF
+                known += 1
+        f.write(bytes(buf))
+    log(f"star_colors.bin: Farbindex für {known} von {len(stars)} Sternen")
 
 
 # --------------------------------------------------------------------------- deep sky

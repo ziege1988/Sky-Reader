@@ -188,6 +188,7 @@ struct TextSection: View {
 struct BottomBar: View {
     @EnvironmentObject var state: AppState
     @EnvironmentObject var journal: JournalStore
+    @AppStorage("showInfoPanel") private var showInfoPanel = false
     var body: some View {
         ViewThatFits(in: .horizontal) {
             bar(compact: false)
@@ -209,6 +210,13 @@ struct BottomBar: View {
                     .help("Mit den aktuellen Einstellungen erneut analysieren")
             }
             Spacer(minLength: 8)
+            Button { showInfoPanel.toggle() } label: {
+                label(state.result?.kind == .moon ? "Maßstab" : "Sternpopulation",
+                      state.result?.kind == .moon ? "ruler" : "chart.bar.xaxis", compact)
+            }
+            .buttonStyle(SkyButtonStyle(prominent: showInfoPanel && state.result?.infoPanel != nil))
+            .disabled(state.result?.infoPanel == nil)
+            .help("Infotafel im Bild ein-/ausblenden (Sternpopulation bzw. Größenvergleich beim Mond)")
             Button {
                 if let e = journal.makeEntry(from: state) { state.journalDraft = e }
             } label: { label("Ins Tagebuch", "book.pages", compact) }

@@ -9,6 +9,8 @@ struct ExportOptions: Equatable {
     var showDescription = true
     var detailed = false
     var labelScale: Double = 1
+    /// Infotafel (Sternpopulation / Mondmaßstab) mit ins Bild
+    var showInfoPanel = false
 }
 
 enum ExportFormat: String, CaseIterable, Identifiable {
@@ -67,12 +69,25 @@ enum ExportRenderer {
                                hidden: hidden, ghostHidden: ghostHidden)
             ctx.restoreGState()
         }
+        // Infotafel in der gewählten Ecke (wie im Analysebild)
+        let corner = UserDefaults.standard.object(forKey: "infoPanelCorner") as? Int ?? 3
+        var panelBottomRight = false
+        if options.showInfoPanel, let info = result.infoPanel {
+            // Tafel = 26 % der Bildbreite, unabhängig von der Exportauflösung
+            let base = InfoPanelRenderer.baseSize(info.kind)
+            let u = (L.imageRect.width * 0.26) / base.width
+            let sz = CGSize(width: base.width * u, height: base.height * u)
+            let f = InfoPanelRenderer.frame(corner: corner, size: sz, in: L.imageRect, margin: L.imageRect.width * 0.012)
+            InfoPanelRenderer.draw(info, in: ctx, rect: f, pointsPerImagePixel: k)
+            panelBottomRight = corner == 3
+        }
         if options.showDescription {
             let panel = CGRect(x: L.imageRect.maxX, y: 0, width: L.size.width - L.imageRect.maxX, height: L.size.height)
             drawPanel(in: ctx, rect: panel, result: result, objects: visible, options: options,
                       removed: ghostHidden ? Set(hidden) : [])
         } else {
-            drawSignature(in: ctx, corner: CGPoint(x: L.imageRect.maxX, y: L.imageRect.maxY), height: L.imageRect.height, onImage: true)
+            drawSignature(in: ctx, corner: CGPoint(x: L.imageRect.maxX, y: L.imageRect.maxY), height: L.imageRect.height, onImage: true,
+                          leftAligned: panelBottomRight)
         }
         return ctx.makeImage()
     }
@@ -185,7 +200,7 @@ enum ExportRenderer {
         ctx.restoreGState()
     }
 
-    static func drawSignature(in ctx: CGContext, corner: CGPoint, height: CGFloat, onImage: Bool) {
+    static func drawSignature(in ctx: CGContext, corner: CGPoint, height: CGFloat, onImage: Bool, leftAligned: Bool = false) {
         let size = max(8, height / 75)
         let shadow = NSShadow(); shadow.shadowColor = NSColor.black.withAlphaComponent(0.8); shadow.shadowBlurRadius = size * 0.3
         let s = NSAttributedString(string: "Sky Reader", attributes: [
@@ -195,7 +210,8 @@ enum ExportRenderer {
         let m = size * 1.2
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: true)
-        s.draw(at: CGPoint(x: corner.x - ts.width - m, y: corner.y - ts.height - m * 0.8))
+        // links unten, wenn rechts unten die Infotafel sitzt
+        s.draw(at: CGPoint(x: leftAligned ? m : corner.x - ts.width - m, y: corner.y - ts.height - m * 0.8))
         NSGraphicsContext.restoreGraphicsState()
     }
 

@@ -27,6 +27,8 @@ public final class StarCatalog: @unchecked Sendable {
     public let dec: [Float]
     public let mag: [Float]
     public let x: [Float], y: [Float], z: [Float]
+    /// Farbindex B−V je Stern (NaN = unbekannt); nil, wenn star_colors.bin fehlt oder nicht passt
+    public let bv: [Float]?
 
     public init(url: URL) throws {
         let d = try Data(contentsOf: url)
@@ -48,6 +50,20 @@ public final class StarCatalog: @unchecked Sendable {
             }
         }
         count = n; ra = r; dec = de; mag = m; x = xx; y = yy; z = zz
+        // Farbindex (gleiche Reihenfolge wie stars.bin)
+        var colors: [Float]?
+        if let cu = ResourceLocator.catalogURL("star_colors.bin"), let cd = try? Data(contentsOf: cu), cd.count >= 12,
+           String(data: cd.prefix(4), encoding: .ascii) == "SRSC" {
+            let cn = cd.withUnsafeBytes { Int($0.loadUnaligned(fromByteOffset: 8, as: UInt32.self).littleEndian) }
+            if cn == n, cd.count >= 12 + n {
+                let bytes = [UInt8](cd[(cd.startIndex + 12)..<(cd.startIndex + 12 + n)])
+                colors = bytes.map { b -> Float in
+                    let v = Int8(bitPattern: b)
+                    return v == 127 ? .nan : Float(v) * 0.02
+                }
+            }
+        }
+        bv = colors
     }
 
     nonisolated(unsafe) private static var cached: StarCatalog?

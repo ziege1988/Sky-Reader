@@ -21,6 +21,21 @@ enum SelfTest {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 snap(window, "04-objektdetails", out)
             }
+            // Infotafel: unten rechts und nach dem Verschieben oben links
+            if state.result?.infoPanel != nil {
+                UserDefaults.standard.set(3, forKey: "infoPanelCorner")
+                UserDefaults.standard.set(true, forKey: "showInfoPanel")
+                state.selectedObjectID = nil
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+                snap(window, "04b-infotafel-sternpopulation", out)
+                UserDefaults.standard.set(0, forKey: "infoPanelCorner")
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+                snap(window, "04c-infotafel-ecke-oben-links", out)
+                UserDefaults.standard.set(3, forKey: "infoPanelCorner")
+                try? await Task.sleep(nanoseconds: 600_000_000)
+            } else {
+                print("SELFTEST: keine Infotafel für die Himmelsaufnahme")
+            }
             try? state.reportText().write(to: out.appendingPathComponent("report.txt"), atomically: true, encoding: .utf8)
             if var e = journal.makeEntry(from: state) {
                 e.notes = "Plejaden mit Staubwolken der Taurus-Region. Klare, mondlose Nacht."; e.location = "Garten"; e.equipment = "135 mm, APS-C"
@@ -60,6 +75,14 @@ enum SelfTest {
                     snapSheet(window, "09d-mond-relief-vergleich", out)
                     state.showRelief = false
                     try? await Task.sleep(nanoseconds: 900_000_000)
+                }
+                if state.result?.infoPanel != nil {
+                    UserDefaults.standard.set(true, forKey: "showInfoPanel")
+                    state.selectedObjectID = nil
+                    try? await Task.sleep(nanoseconds: 1_200_000_000)
+                    snap(window, "09e-mond-infotafel-massstab", out)
+                } else {
+                    print("SELFTEST: keine Infotafel für die Mondaufnahme")
                 }
                 try? state.reportText().write(to: out.appendingPathComponent("report-mond.txt"), atomically: true, encoding: .utf8)
                 if var e = journal.makeEntry(from: state) {
@@ -117,6 +140,7 @@ enum SelfTest {
             ("beschreibung", ExportOptions(showMarkers: true, showDescription: true, detailed: false)),
             ("ausfuehrlich", ExportOptions(showMarkers: true, showDescription: true, detailed: true)),
             ("nur-bild", ExportOptions(showMarkers: true, showDescription: false, detailed: false)),
+            ("mit-infotafel", ExportOptions(showMarkers: true, showDescription: false, detailed: false, showInfoPanel: true)),
         ]
         for (name, o) in variants {
             if let img = ExportRenderer.render(image: l.cgImage, result: r, hidden: [], options: o, scale: 1) {

@@ -123,6 +123,8 @@ struct ImageArea: View {
     @State private var baseZoom: CGFloat = 1
     @State private var offset: CGSize = .zero
     @State private var baseOffset: CGSize = .zero
+    @State private var panelDragging = false
+    @AppStorage("showInfoPanel") private var showInfoPanel = false
 
     var body: some View {
         GeometryReader { geo in
@@ -138,6 +140,13 @@ struct ImageArea: View {
                         .position(x: rect.midX, y: rect.midY)
                     if let r = state.result {
                         OverlayCanvas(result: r, imageRect: rect, bounds: CGRect(origin: .zero, size: geo.size))
+                        if showInfoPanel, let panel = r.infoPanel {
+                            let visible = rect.intersection(CGRect(origin: .zero, size: geo.size))
+                            if visible.width > 160, visible.height > 120 {
+                                InfoPanelOverlay(data: panel, area: visible, pointsPerImagePixel: rect.width / CGFloat(r.imageWidth),
+                                                 dragging: $panelDragging)
+                            }
+                        }
                     }
                     if state.result == nil && !state.isBusy {
                         HintBadge(text: dropHint)
@@ -167,7 +176,7 @@ struct ImageArea: View {
             .simultaneousGesture(
                 DragGesture(minimumDistance: 4)
                     .onChanged { v in
-                        guard zoom > 1 else { return }
+                        guard zoom > 1, !panelDragging else { return }
                         offset = CGSize(width: baseOffset.width + v.translation.width, height: baseOffset.height + v.translation.height)
                     }
                     .onEnded { _ in baseOffset = offset }

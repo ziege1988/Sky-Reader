@@ -44,6 +44,8 @@ struct ExportView: View {
         .background(Theme.background)
         .onAppear {
             options.labelScale = state.labelScale
+            // Infotafel standardmäßig so wie im Analysebild
+            options.showInfoPanel = UserDefaults.standard.bool(forKey: "showInfoPanel") && state.result?.infoPanel != nil
             if !ExportView.initialHidden.isEmpty { hidden = ExportView.initialHidden; notice = "„\(state.result?.objects.first(where: { ExportView.initialHidden.contains($0.id) })?.info.title ?? "")“ entfernt – Markierung und Beschreibung sind nicht mehr im Export." }
             renderPreview()
         }
@@ -141,6 +143,9 @@ struct ExportView: View {
                     Toggle("Ausführliche Beschreibung", isOn: $options.detailed)
                         .disabled(!options.showDescription)
                         .padding(.leading, 18)
+                    Toggle(state.result?.kind == .moon ? "Größenvergleich im Bild" : "Sternpopulation im Bild", isOn: $options.showInfoPanel)
+                        .disabled(state.result?.infoPanel == nil)
+                        .help("Infotafel in der im Analysebild gewählten Ecke mit exportieren")
                     HStack {
                         Text("Beschriftungsgröße").font(.system(size: 12)).foregroundStyle(Theme.textSecondary)
                         Slider(value: $options.labelScale, in: 0.6...1.8)

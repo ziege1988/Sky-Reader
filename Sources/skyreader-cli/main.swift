@@ -52,6 +52,20 @@ do {
         print(String(format: "[%5.1fs] %@ %@", Date().timeIntervalSince(t0), e.level.rawValue.padding(toLength: 8, withPad: " ", startingAt: 0), e.message))
     }, isCancelled: { false })
     print("== \(r.kind.germanName): \(r.objects.count) Objekte")
+    if let ip = r.infoPanel {
+        switch ip.kind {
+        case .starPopulation:
+            print("Infotafel Sternpopulation (\(ip.subtitle)): \(ip.starCount) Sterne")
+            for (i, row) in ip.grid.enumerated() { print("  \(ip.rowLabels[i].padding(toLength: 10, withPad: " ", startingAt: 0)) \(zip(InfoPanelBuilder.spectralClasses, row).map { "\($0.0)=\($0.1)" }.joined(separator: " "))") }
+        case .moonScale:
+            print(String(format: "Infotafel Mondmaßstab: %@ Ø %.0f km, %.3f km/px", ip.craterName, ip.craterDiameterKm, ip.kmPerPixel))
+            for target in [60.0, 90.0, 120.0] {
+                if let reg = ComparisonRegions.best(pointsPerKm: 1 / ip.kmPerPixel, target: target, maxPoints: 150) {
+                    print(String(format: "  Ziel %3.0f px → %@ (%.0f km)", target, reg.name, max(reg.widthKm, reg.heightKm)))
+                }
+            }
+        }
+    }
     for o in r.objects { print(String(format: "  %-22@ %-26@ x=%6.0f y=%6.0f r=%5.0f", o.label, o.info.subtitle, o.x, o.y, o.radius)) }
     if let j = jsonOut {
         let enc = JSONEncoder(); enc.outputFormatting = [.prettyPrinted, .sortedKeys]

@@ -999,7 +999,8 @@ public enum MoonAnalyzer {
             layman: "Jeder Krater ist die Narbe eines Einschlags: Gesteinsbrocken aus dem All prallten mit vielfacher Gewehrkugelgeschwindigkeit auf den Mond. Weil der Mond keine Luft und kein Wetter hat, bleiben diese Spuren Milliarden Jahre erhalten. Besonders plastisch wirken Krater nahe der Licht-Schatten-Grenze, wo die Sonne flach einfällt.")
         ok("Analyse abgeschlossen – \(objs.count) Krater.")
         return AnalysisResult(kind: .moon, imageWidth: full.width, imageHeight: full.height, objects: objs, summary: summary,
-                              wcs: nil, warnings: limb == nil ? ["Mondrand nicht im Bild"] : [], relief: reliefImage)
+                              wcs: nil, warnings: limb == nil ? ["Mondrand nicht im Bild"] : [], relief: reliefImage,
+                              infoPanel: InfoPanelBuilder.moonScale(kmPerPixel: kmPerPx ?? 0, objects: objs))
     }
 
     static func numberedCrater(_ c: DetectedCrater, n: Int, f: Double, kmPerPx: Double?, limb: LimbCircle?) -> FoundObject {
